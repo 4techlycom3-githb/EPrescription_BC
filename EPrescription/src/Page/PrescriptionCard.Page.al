@@ -242,6 +242,8 @@ page 50037 "PDS Prescription Card"
     var
         RetailUser: Record "LSC Retail User";
         PrescLines: Record "PDS Prescription Line Buffer";
+        MemberAccount: Record "LSC Member Account";
+        MembershipCard: Record "LSC Membership Card";
     begin
         if RetailUser.Get(UserId()) then
             InventoryLocation := RetailUser."Inventory Location";
@@ -254,9 +256,21 @@ page 50037 "PDS Prescription Card"
                 PrescLines."Location Code" := InventoryLocation;
                 PrescLines.Modify();
             until PrescLines.Next() = 0;
-
         if Rec."Member Card No." <> '' then
             CurrPage.memberSalesHistory.Page.LoadData(Rec."Member Card No.");    //comment for testing
+
+        if Rec."Member Account No." = '' then begin
+            MemberAccount.Reset();
+            MemberAccount.SetFilter(Description, '%1 %2 %3', Rec."Patient First Name", Rec."Patient Middle Name", Rec."Patient Last Name");
+            if MemberAccount.FindFirst() then begin
+                MembershipCard.Reset();
+                MembershipCard.SetRange("Account No.", MemberAccount."No.");
+                if MembershipCard.FindFirst() then
+                    Rec."Member Card No." := MembershipCard."Card No.";
+                Rec."Member Account No." := MemberAccount."No.";
+                Rec.Modify();
+            end;
+        end;
     end;
 
     var

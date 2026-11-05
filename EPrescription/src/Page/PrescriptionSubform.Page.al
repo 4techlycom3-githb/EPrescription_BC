@@ -63,7 +63,6 @@ page 50038 "PDS Prescription Subform"
                         if Rec."Converted to POS" then
                             Error('Cannot change Lot No. for a line that has been converted to POS.');
                         Rec.TestField("Qty. to Dispense");
-
                         if RetailUser.Get(UserId) then;
                         RetailUser.TestField("Inventory Location");
                         EnhanceFunc.UpdateInvLookupTableQ(Rec."Item No.", '', RetailUser."Inventory Location", true);    //comment for testing
@@ -73,6 +72,11 @@ page 50038 "PDS Prescription Subform"
                         InvLookupTable.SetRange(Location, RetailUser."Inventory Location");
                         if InvLookupTable.Count = 0 then
                             Error(StrSubstNo('Item No. %1 has zero inventory for the location %2.', Rec."Item No.", RetailUser."Inventory Location"));
+                        if InvLookupTable.FindSet() then
+                            repeat
+                                reValidateInventory(InvLookupTable);
+                            until InvLookupTable.Next() = 0;
+                        if InvLookupTable.FindSet() then;
 
                         Clear(PDSInvLookupList);
                         PDSInvLookupList.SetTableView(InvLookupTable);
@@ -109,9 +113,29 @@ page 50038 "PDS Prescription Subform"
                 }
                 field("Converted to POS"; Rec."Converted to POS")
                 {
-                    ToolTip = 'Specifies the value of the Duration field.', Comment = '%';
+                    ToolTip = 'Specifies the value of the Converted to POS field.', Comment = '%';
                 }
             }
         }
     }
+
+    local procedure reValidateInventory(var pInvLookupTable: Record "LSC Inventory Lookup Table")
+    var
+        PrescLines: Record "PDS Prescription Line Buffer";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        PrescLines.Reset();
+        PrescLines.SetRange("Item No.", pInvLookupTable."Item No.");
+        PrescLines.SetRange("Location Code", pInvLookupTable.Location);
+        PrescLines.SetRange("Lot No.", pInvLookupTable."Lot No.");
+        PrescLines.CalcSums("Qty. to Dispense");
+
+        GeneralLedgerSetup.Get();
+        if (pInvLookupTable."PDI Net Inventory" - PrescLines."Qty. to Dispense") <= 0 then
+            if not GeneralLedgerSetup."Show Zero Inv. in Prescription" then begin
+                pInvLookupTable.Delete();
+                exit;
+            end;
+        exit;
+    end;
 }
