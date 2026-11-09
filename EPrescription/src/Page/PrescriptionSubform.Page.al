@@ -56,6 +56,7 @@ page 50038 "PDS Prescription Subform"
                     trigger OnDrillDown()
                     var
                         InvLookupTable: Record "LSC Inventory Lookup Table";
+                        GeneralLedgerSetup: Record "General Ledger Setup";
                         RetailUser: Record "LSC Retail User";
                         EnhanceFunc: Codeunit "Enhancement Functions PDI";
                         PDSInvLookupList: Page "PDS Inventory Lookup List";
@@ -76,6 +77,9 @@ page 50038 "PDS Prescription Subform"
                             repeat
                                 reValidateInventory(InvLookupTable);
                             until InvLookupTable.Next() = 0;
+                        GeneralLedgerSetup.Get();
+                        if not GeneralLedgerSetup."Show Zero Inv. in Prescription" then
+                            InvLookupTable.SetFilter("PDI Net Inventory", '>%1', 0);
                         if InvLookupTable.FindSet() then;
 
                         Clear(PDSInvLookupList);
@@ -122,7 +126,6 @@ page 50038 "PDS Prescription Subform"
     local procedure reValidateInventory(var pInvLookupTable: Record "LSC Inventory Lookup Table")
     var
         PrescLines: Record "PDS Prescription Line Buffer";
-        GeneralLedgerSetup: Record "General Ledger Setup";
     begin
         PrescLines.Reset();
         PrescLines.SetRange("Item No.", pInvLookupTable."Item No.");
@@ -130,12 +133,8 @@ page 50038 "PDS Prescription Subform"
         PrescLines.SetRange("Lot No.", pInvLookupTable."Lot No.");
         PrescLines.CalcSums("Qty. to Dispense");
 
-        GeneralLedgerSetup.Get();
-        if (pInvLookupTable."PDI Net Inventory" - PrescLines."Qty. to Dispense") <= 0 then
-            if not GeneralLedgerSetup."Show Zero Inv. in Prescription" then begin
-                pInvLookupTable.Delete();
-                exit;
-            end;
+        pInvLookupTable."PDI Net Inventory" := pInvLookupTable."PDI Net Inventory" - PrescLines."Qty. to Dispense";
+        pInvLookupTable.Modify();
         exit;
     end;
 }
