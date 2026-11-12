@@ -77,6 +77,10 @@ page 50038 "PDS Prescription Subform"
                             repeat
                                 reValidateInventory(InvLookupTable);
                             until InvLookupTable.Next() = 0;
+                            
+                        InvLookupTable.Reset();
+                        InvLookupTable.SetRange("Item No.", Rec."Item No.");
+                        InvLookupTable.SetRange(Location, RetailUser."Inventory Location");
                         GeneralLedgerSetup.Get();
                         if not GeneralLedgerSetup."Show Zero Inv. in Prescription" then
                             InvLookupTable.SetFilter("PDI Net Inventory", '>%1', 0);
@@ -126,6 +130,8 @@ page 50038 "PDS Prescription Subform"
     local procedure reValidateInventory(var pInvLookupTable: Record "LSC Inventory Lookup Table")
     var
         PrescLines: Record "PDS Prescription Line Buffer";
+        LookupRecRef: RecordRef;
+        FieldRefMod: FieldRef;
     begin
         PrescLines.Reset();
         PrescLines.SetRange("Item No.", pInvLookupTable."Item No.");
@@ -133,8 +139,15 @@ page 50038 "PDS Prescription Subform"
         PrescLines.SetRange("Lot No.", pInvLookupTable."Lot No.");
         PrescLines.CalcSums("Qty. to Dispense");
 
-        pInvLookupTable."PDI Net Inventory" := pInvLookupTable."PDI Net Inventory" - PrescLines."Qty. to Dispense";
-        pInvLookupTable.Modify();
+        LookupRecRef.GetTable(pInvLookupTable);
+        if LookupRecRef.FindSet() then begin
+            FieldRefMod := LookupRecRef.Field(50051);   //--PDI Net Inventory
+            FieldRefMod.Value := pInvLookupTable."PDI Net Inventory" - PrescLines."Qty. to Dispense";
+            LookupRecRef.Modify();
+        end;
+
+        // pInvLookupTable."PDI Net Inventory" := pInvLookupTable."PDI Net Inventory" - PrescLines."Qty. to Dispense";
+        // pInvLookupTable.Modify();
         exit;
     end;
 }
