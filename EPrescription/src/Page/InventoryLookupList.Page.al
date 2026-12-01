@@ -43,10 +43,10 @@ page 50042 "PDS Inventory Lookup List"
                     Editable = false;
                     ToolTip = 'Specifies the value of the Expiration Date field.', Comment = '%';
                 }
-                field("PDI Net Inventory"; Rec."PDI Net Inventory")
+                field("PDS Inventory Presc."; Rec."PDS Inventory Presc")
                 {
                     Editable = false;
-                    ToolTip = 'Specifies the value of the PDI Net Inventory field.', Comment = '%';
+                    ToolTip = 'Specifies the value of the PDS Inventory Presc field.', Comment = '%';
                 }
                 field(Location; Rec.Location)
                 {

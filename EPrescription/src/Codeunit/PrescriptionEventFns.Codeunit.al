@@ -113,6 +113,7 @@ codeunit 50020 "PDS E-Prescription Event & Fns"
                     LSCPOSTrans.GetPOSTransaction(LSCPOSTransaction);
                     if not LSCPOSTransaction.IsEmpty then begin
 
+                        LSCPOSTransaction."Prescription ID" := PresHdrBuffer."Prescription ID";
                         LSCPOSTransaction."Prescribing Doctor" := PresHdrBuffer."Prescribing Doctor";
                         LSCPOSTransaction."Healthcare Assistant" := PresHdrBuffer."Healthcare Assistant";
                         UpdatePOSTransactionFields(LSCPOSTransaction, PresHdrBuffer);
